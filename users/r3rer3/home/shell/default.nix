@@ -3,7 +3,28 @@
   config,
   pkgs,
   ...
-}: {
+}: let
+  darwinFish = "/run/current-system/sw/bin/fish";
+in {
+  # Rex restores macOS panes through login(1), even with a Fish startup command.
+  home.file.".zlogin" = lib.mkIf pkgs.stdenv.isDarwin {
+    text = ''
+      if [[ -o interactive && -n ''${REX_BLOCK:-} && -z ''${ZSH_EXECUTION_STRING:-} ]] &&
+         [[ "$(/bin/ps -p "$PPID" -o comm=)" == /usr/bin/login ]]; then
+        exec ${darwinFish} --login
+      fi
+    '';
+  };
+
+  # The Mac app can also start Fish directly while passing it SHELL=/bin/zsh.
+  xdg.configFile."fish/conf.d/rex.fish" = lib.mkIf pkgs.stdenv.isDarwin {
+    text = ''
+      if status is-interactive; and set -q REX_BLOCK
+        set -gx SHELL ${darwinFish}
+      end
+    '';
+  };
+
   programs.fish = {
     enable = true;
 
