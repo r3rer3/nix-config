@@ -251,6 +251,7 @@
   # Define a user account. Don't forget to set a password with ‘passwd’.
   users.users.r3rer3 = {
     isNormalUser = true;
+    linger = true; # Keep the personal Rex server running between logins.
     description = "r3rer3";
     extraGroups = ["networkmanager" "wheel" "libvirtd"];
     packages = with pkgs; [
@@ -364,6 +365,15 @@
     extraSetFlags = ["--ssh" "--shields-up=false"];
   };
 
+  home-manager.users.r3rer3 = {
+    imports = [inputs.rex.homeManagerModules.default];
+    services.rex = {
+      enable = true;
+      # Use this host's existing Tailscale identity and require its owner.
+      extraListen = ["tailnet://:7297"];
+    };
+  };
+
   # Tailscale SSH's remote login uses this PAM service.
   security.pam.services.remote = {
     startSession = true;
@@ -388,6 +398,7 @@
   # Open ports in the firewall.
   networking.firewall = {
     enable = true;
+    interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [7297];
 
     extraCommands = ''
     '';
