@@ -257,7 +257,14 @@
     packages = with pkgs; [
       kdePackages.kate
     ];
+    # the login shell, which is what remote sessions start: Tailscale SSH and
+    # Rex terminals both read it from passwd
+    shell = pkgs.fish;
   };
+
+  # a fish login shell gets the NixOS environment from /etc/fish, which only
+  # this option writes; home-manager's programs.fish covers the user's own config
+  programs.fish.enable = true;
 
   # 1password
   programs._1password = {enable = true;};
