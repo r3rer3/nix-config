@@ -43,6 +43,79 @@
         inherit version;
         src = pkgs.fetchurl srcs.${pkgs.stdenv.hostPlatform.system};
       });
+
+  # Cursor was renamed Grok Build on 2026-11-30, but nixpkgs-unstable (and
+  # master) still pin the Cursor-branded 3.27.22 as code-cursor. Take the
+  # current build from upstream's update feed instead, which gives version,
+  # commitSha and downloadUrl:
+  #   curl -s https://api2.cursor.sh/updates/api/download/stable/linux-x64/cursor
+  #   curl -s https://api2.cursor.sh/updates/api/download/stable/darwin-arm64/cursor
+  # So far upstream only renamed the outside: the macOS bundle is now
+  # "Grok Build.app" and both builds gained a `grok-build` command next to
+  # `cursor`, while the Linux layout, the bundle id, ~/.cursor and the cursor://
+  # scheme are unchanged. The override stops applying once nixpkgs has caught
+  # up; remove it then.
+  grok-build-desktop = let
+    version = "3.33.23";
+    base = "https://downloads.cursor.com/production/2e11a4762cfadb754c867325465bb36973a214ed";
+    inherit (pkgs.stdenv.hostPlatform) isDarwin system;
+    srcs = {
+      x86_64-linux = {
+        url = "${base}/linux/x64/Cursor-${version}-x86_64.AppImage";
+        hash = "sha256-OUxFphI3ihFnW5zZQ0wxkWMbFzQhNcIPOaEMjmSuBDw=";
+      };
+      aarch64-darwin = {
+        url = "${base}/darwin/arm64/GrokBuild-darwin-arm64.dmg";
+        hash = "sha256-ANamx8suQahImpIgvNdYEspnMMEwA375PWvxruPGpSg=";
+      };
+    };
+    src = pkgs.fetchurl srcs.${system};
+    # 3.33 ships its own ripgrep build where nixpkgs expects @vscode/ripgrep
+    ripgrep = "@cursor/ripgrep-${
+      if isDarwin
+      then "darwin-arm64"
+      else "linux-x64"
+    }/bin/rg";
+    app = "$out/Applications/Grok Build.app";
+  in
+    pkgs-unstable.code-cursor.overrideAttrs (old:
+      lib.optionalAttrs (lib.versionOlder old.version version) (
+        {
+          inherit version;
+          postPatch = builtins.replaceStrings ["@vscode/ripgrep/bin/rg"] [ripgrep] old.postPatch;
+        }
+        // (
+          if isDarwin
+          then {
+            inherit src;
+            sourceRoot = "Grok Build.app";
+            installPhase = builtins.replaceStrings ["Cursor.app"] ["Grok Build.app"] old.installPhase;
+            postInstall =
+              (old.postInstall or "")
+              + ''
+                ln -s "${app}/Contents/Resources/app/bin/grok-build" $out/bin/grok-build
+              '';
+          }
+          else {
+            src = pkgs-unstable.appimageTools.extract {
+              inherit (old) pname;
+              inherit version src;
+            };
+            sourceRoot = "${old.pname}-${version}-extracted/usr/share/cursor";
+            postInstall =
+              (old.postInstall or "")
+              + ''
+                ln -s $out/lib/cursor/bin/grok-build $out/bin/grok-build
+              '';
+            # nixpkgs generates the launcher entry; name it as upstream's now is
+            preFixup =
+              old.preFixup
+              + ''
+                sed -i 's/^Name=Cursor$/Name=Grok Build/' $out/share/applications/cursor.desktop
+              '';
+          }
+        )
+      ));
 in {
   # You can import other home-manager modules here
   imports = [
@@ -108,6 +181,10 @@ in {
       (python3Packages.toPythonApplication python3Packages.pylatexenc)
 
       # ai tools
+      # Desktop versions installed by hand, outside nix, on r3rer3s-MacBook-Air
+      # (in /Applications): Claude (claude-code), ChatGPT (codex), OpenCode
+      # (opencode), Amp (amp-cli), Antigravity (antigravity-cli) and Grok Bot
+      # (packaged below for Linux only).
       pkgs-unstable.claude-code
       # from pkgs/: upstream complete package, so the shared app-server daemon works
       codex
@@ -116,8 +193,10 @@ in {
       pkgs-unstable.opencode
       pkgs-unstable.amp-cli
       pkgs-unstable.antigravity-cli
-      pkgs-unstable.cursor-cli
-      pkgs-unstable.code-cursor
+      # from pkgs/: the unified Grok Build TUI, which replaced the Cursor CLI
+      grok-build
+      # pkgs-unstable's code-cursor, on the renamed upstream build (see the let block above)
+      grok-build-desktop
       pkgs-unstable.pi-coding-agent
       pkgs-unstable.devin-cli
       # pkgs-unstable's, on a newer upstream build (see the let block above)
