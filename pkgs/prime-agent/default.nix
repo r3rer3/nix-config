@@ -14,19 +14,19 @@
   targets = {
     x86_64-linux = {
       platform = "linux-x64";
-      hash = "sha256-ufZT9MMug6InDwtS7epqcse9vR97XD5kxV51FXCU87M=";
+      hash = "sha256-TQ73NClbkrCSkXiGL1SSJO+K2VH4fwP9rmmmWsiT2lY=";
     };
     aarch64-linux = {
       platform = "linux-arm64";
-      hash = "sha256-jd7l8e0aREOCmUQRdQkhLxKUq78MvtInZfim7++qJRY=";
+      hash = "sha256-4Fa7kIfee/zqd4/Omu0pxSfpo9nPqRc1aq+oZ/xlYMk=";
     };
     x86_64-darwin = {
       platform = "darwin-x64";
-      hash = "sha256-KhlCOyHnmsRQUKJGoY1QfbZoAQckN+MhsfcGPGvPmks=";
+      hash = "sha256-DDKWEF9d6wCggZaFQ3mBKAcvns4KcRM/BqmWiJgdZY4=";
     };
     aarch64-darwin = {
       platform = "darwin-arm64";
-      hash = "sha256-brCCxm9SWblTw48hxyBV0RlC+mE3Jxil6rJWAyR71Jw=";
+      hash = "sha256-MJHHIPS7MrzGH1AUlvsI3ERwsarw4r/6PcMBbbI9Tlg=";
     };
   };
 
@@ -36,7 +36,7 @@
 in
   stdenv.mkDerivation (finalAttrs: {
     pname = "prime-agent";
-    version = "0.10.5";
+    version = "0.10.8";
 
     src = fetchurl {
       url = "https://github.com/PrimeIntellect-ai/prime-agent/releases/download/v${finalAttrs.version}/prime-agent-${finalAttrs.version}-${target.platform}.tar.gz";

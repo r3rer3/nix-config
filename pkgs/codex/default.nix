@@ -14,11 +14,11 @@
   targets = {
     x86_64-linux = {
       triple = "x86_64-unknown-linux-musl";
-      hash = "sha256-hn4PY4oDu7+SLh93q9cNIuKD4qU/kygfygCayNDe5OA=";
+      hash = "sha256-V04RYmdjA+jfJGqKengXiKK7/oeNgyMzR4pSr3x3X9o=";
     };
     aarch64-darwin = {
       triple = "aarch64-apple-darwin";
-      hash = "sha256-zGNZD8u5f5/pXS8QqocIzlZ4NYRNOgo36H0X4AfXrKA=";
+      hash = "sha256-RIdmbNMQ6yeliXdRvX6TCD79LmJiiD65sw2kPYgbyn8=";
     };
   };
 
@@ -28,7 +28,7 @@
 in
   stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "codex";
-    version = "0.171.0";
+    version = "0.177.3";
 
     # Why not nixpkgs' codex: since 0.157.0 the interactive CLI auto-starts a
     # shared app-server daemon, which it installs by copying the "complete
